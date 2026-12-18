@@ -678,7 +678,7 @@ function changeTrack(mode){
  if(mode===1&&!tracks[1])tracks[1]=melodyAudio()
  song.pause();activeTrack=mode;song.src=tracks[mode];song.defaultPlaybackRate=song.playbackRate=rate;song.currentTime=time
  trackUI();paint()
- if(playing)song.play().catch(()=>{})
+ if(playing)startPlayback()
 }
 document.querySelectorAll('[data-track]').forEach(btn=>btn.onclick=()=>changeTrack(+btn.dataset.track))
 $('fsmix').onchange=e=>changeTrack(+e.target.value)
@@ -709,7 +709,7 @@ async function analyze(blob,title,id=++version){
  chording=false;chords=calculateGrid();bars();updateHarmony()
  tracks.forEach(a=>{if(a)URL.revokeObjectURL(a)});tracks=[URL.createObjectURL(blob)];activeTrack=0
  parts=title.startsWith('Midnight Run  /')?[{t:0,end:dur,demo:true}]:detect(pred,ns,dur);soloRanges=parts.slice();restrict()
- song.src=tracks[0];song.defaultPlaybackRate=song.playbackRate=+$('speed').value
+ song.src=tracks[0];song.load();song.defaultPlaybackRate=song.playbackRate=+$('speed').value
  $('title').textContent=title;$('analysisBox').hidden=false;select(-1)
  if(parts.length)select(0)
  else if(chords.some(c=>c.q!==24)){chording=true;$('diagram').hidden=false;$('mel').classList.remove('active');$('harm').classList.add('active');$('prev').textContent='אקורד קודם';$('next').textContent='אקורד הבא';paint()}
@@ -733,8 +733,10 @@ $('load').onclick=async()=>{
  if(!r.ok){if(yt){let e=await r.json().catch(()=>({}));throw Error(e.error||'ייבוא YouTube נכשל')}throw Error()}
  await analyze(await r.blob(),yt?'YouTube':u.pathname.split('/').pop(),id)
  }catch(e){if(id===version)$('status').textContent=e.message||'היבוא נכשל. נסה לבחור קובץ אודיו מהמחשב.'}}
-$('play').onclick=()=>{if(song.paused){if(loop&&(song.currentTime<A||song.currentTime>=B))song.currentTime=A;song.play().catch(()=>{})}else song.pause()}
-let tickId; song.onplay=()=>{cancelAnimationFrame(tickId);$('play').textContent='Ⅱ השהה';tick()};song.onpause=()=>{$('play').textContent='▶ נגן';paint()};song.onended=()=>{if(loop){song.currentTime=A;song.play()}}
+function playbackError(e){console.error('Riff Vision playback:',e);$('status').textContent='שגיאת נגינה: '+(e?.message||song.error?.message||'לא ניתן להפעיל אודיו');$('play').textContent='▶ נגן';}
+async function startPlayback(){try{if(!song.src)throw Error('לא נטען קובץ אודיו');if(ctx&&ctx.state==='suspended')await ctx.resume();song.muted=false;song.volume=1;if(loop&&(song.currentTime<A||song.currentTime>=B))song.currentTime=A;if(song.ended)song.currentTime=loop?A:0;await song.play();}catch(e){playbackError(e)}}
+$('play').onclick=()=>{if(song.paused)startPlayback();else song.pause()}
+let tickId; song.onplaying=()=>{cancelAnimationFrame(tickId);$('play').textContent='Ⅱ השהה';tick()};song.onpause=()=>{cancelAnimationFrame(tickId);$('play').textContent='▶ נגן';paint()};song.onended=()=>{if(loop){song.currentTime=A;startPlayback()}};song.onerror=()=>playbackError(song.error);song.onwaiting=()=>{console.info('Audio waiting',song.readyState,song.currentTime)};song.ontimeupdate=()=>{$('time').textContent=fmt(song.currentTime)+' / '+fmt(dur)};
 $('speed').onchange=e=>song.playbackRate=+e.target.value
 $('parts').onchange=e=>{let i=+e.target.value;if(i<0){select(-1);changeTrack(0)}else{select(i);chooseChords(false)}}
 $('all').onclick=()=>{select(-1);changeTrack(0)}
@@ -749,7 +751,7 @@ function step(dir){
 }
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1)
 song.onseeked=()=>{if(song.paused)paint()}
-function tick(){if(song.paused)return;if(loop&&song.currentTime>=B)song.currentTime=A;paint();tickId=requestAnimationFrame(tick)}
+function tick(){if(song.paused)return;if(loop&&B>A+.05&&song.currentTime>=B)song.currentTime=A;tickId=requestAnimationFrame(tick);paint()}
 let render=()=>{}
 function paint(){
  let t=song.currentTime;$('time').textContent=fmt(t)+' / '+fmt(dur)
