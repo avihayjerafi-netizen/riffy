@@ -1,4 +1,64 @@
-# Riff Vision – experimental authorized YouTube import
-Deploy repository root using Railway Dockerfile. Set PORT=3000 and target port 3000. Set ENABLE_YOUTUBE_IMPORT=1 only for authorized testing consistent with YouTube terms. No API key. One import at a time; 15 minute limit; temporary audio deleted after processing. Do not enable publicly without authentication, rate limits and appropriate permissions. YouTube may block cloud IPs. Browser analysis remains unchanged. /health returns OK. HTML revalidates cache.
+# Riff Vision
 
-Node runtime explicitly enabled. HTTP 429 triggers a five-minute server cooldown; no automatic retries. Rebuild Docker image without cache to refresh yt-dlp if needed.
+נגן לתרגול מוזיקה בתלת־ממד. בחרו גיטרה, תופים, כינור, צ׳לו, בס או פסנתר. לנגינה בגיטרה אפשר לבחור צליל ניילון, אקוסטית או חשמלית.
+
+![Riff Vision](RiffVision-Fretboard.jpg)
+
+## גיטרות
+
+תפריט Tone מחליף גם את הדגם וגם את הצליל. הנגן מתחיל בתקריב יד הסריג. בחרו אולפן למבט גוף, או עוד ← מפתחות למבט על ראש הגיטרה. כדי לחזור בחרו תקריב.
+
+![Three guitars](RiffVision-Guitars.jpg)
+
+## שיר ואקורדים
+
+בחרו אקורדים או שיר + אקורדים בתפריט Monitor. גררו את הפיידר שמאלה לאקורדים וימינה לשיר. לחיצה על שם הערוץ מעבירה אליו. באמצע מתקבל משקל שווה. הנגן מודד את השיאים בשני האותות, משאיר מרווח לפני התקרה הדיגיטלית ומחליק את המעבר ביניהם. מערכת השמע במכשיר והקלטה שכבר עוותה יכולות להשפיע על האיכות.
+
+## תפקידי בס ותופים
+
+הבס והתופים עוקבים אחר זמנים שנמצאו בהקלטה, בלי להצמיד אותם בכוח לפעימות. זיהוי התופים מוגבל לקיק, סנר והיי־האט. מכות בו־זמניות, בס חזק ומצילות עלולים להוביל להשמטות ולזיהויים שגויים. בבדיקה של קטע סינתטי עם גיטרה ובס, מתוך 8 מכות קיק, 6 סנר ו־16 היי־האט זוהו 8, 7 ו־12 בהתאמה. זו בדיקה נקודתית. היעדר תפקיד מזוהה משאיר את ההקלטה המקורית זמינה.
+
+## שכבות וקטעים
+
+מתחת לנגן בחרו האזנה כדי להשוות בין השיר, הבס, הליווי והמלודיה. תפריט מעבר לקטע מאפשר לתרגל סולו או דרופ בלולאה כאשר יש זיהוי. דרופ מוצע לפי עלייה מתמשכת בעוצמה, בבס ובהתקפים הקצביים. אורכו לתרגול ארבע תיבות בקירוב. אפשר לשנות אותו באמצעות A ו־B.
+
+הניתוח מתבצע בדפדפן. שלוש השכבות מבוססות על סינון תדרים במונו ב־8192 דגימות לשנייה ונועדו לבדיקה ולתרגול. אין הפרדה נקייה של ערוצי האולפן. המלודיה יכולה לכלול שירה. הכינור עוקב אחרי קו משוער יחיד, והבס משתמש בזיהוי צלילים נמוכים ללא השלמת שורשי אקורדים. שתיקות וטעויות זיהוי אפשריות. לנגינה המקורית בחרו שיר מלא.
+
+## בטלפון
+
+גרירה באצבע אחת מסובבת את המצלמה. גרירה בשתי אצבעות מזיזה את התצוגה אופקית ואנכית. צביטה משנה את הזום. כפתור האיפוס מחזיר את המצלמה לעמדת המוצא.
+
+לטעינת שיר בחרו הוספת שיר ואז בחירת שיר מקבצים. אם מופיע תפריט באייפון בחרו באפשרות לעיון בקבצים. לסרטון בחרו סרטון מהגלריה.
+
+## הפעלה בדפדפן
+
+פתחו את index.html בדפדפן עם תמיכה ב־WebGL. הנגן כולל דוגמה מובנית. לטעינת שיר בחרו **הוספת שיר** ואז **קובץ מהמכשיר**. הניתוח מתבצע בדפדפן, עד 12 דקות לשיר. הטעינה הראשונה עשויה לקחת כמה שניות כי הפונטים, הצלילים ומודל הניתוח מוטמעים בקובץ.
+
+- גררו את התצוגה לסיבוב והשתמשו בגלגלת לשינוי מרחק.
+- בחרו סולו או אקורדים. בתפריט Monitor בחרו מה לשמוע.
+- גררו את חוגת Speed למעלה או למטה לשינוי המהירות. שינוי המהירות משפיע גם על גובה הצליל.
+- סמנו התחלה וסיום באמצעות A ו־B כדי לתרגל בלולאה.
+
+## GitHub Pages
+
+1. העלו את הקבצים לשורש המאגר בענף main. השאירו את index.html בשורש.
+2. פתחו את Settings ואז Pages ובחרו Deploy from a branch.
+3. בחרו בענף main ובתיקייה ‎/ (root)‎ ולחצו Save.
+
+האתר פועל ללא שלב בנייה. אפשר לטעון קובץ מקומי או קישור HTTPS ישיר שהאתר המארח מאפשר לקרוא באמצעות CORS. השרת של YouTube אינו חלק מהאתר הסטטי.
+
+## הפעלה מקומית אופציונלית ב־Windows
+
+להפעלת השרת המקומי התקינו Python 3.12 והפעילו את Start.cmd מתוך התיקייה שחולצה. בהפעלה הראשונה נוצרת סביבת Python מקומית ומותקנות החבילות yt-dlp ו־imageio-ffmpeg. השאירו את החלון פתוח בזמן הנגינה. השרת מאזין רק במחשב המקומי. ייבוא מ־YouTube עשוי להיחסם או להצריך Deno. השתמשו רק בחומרים שיש לכם הרשאה לעבד.
+
+## מגבלות
+
+זיהוי האקורדים, הקצב, הסולו והאצבוע הוא משוער. אפשרויות הכלים כוללות עיבודים לתרגול המבוססים על התווים, האקורדים והקצב שזוהו. אין הפרדה מלאה של ערוצי ההקלטה.
+
+## Credits
+
+- Musyng Kite samples via [MIDI.js Soundfonts](https://github.com/gleitz/midi-js-soundfonts). Samples and their adaptations including trimming, dynamics, tone shaping and room effects are licensed under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+- Studio Small 08 and Rosewood Veneer 02 by Poly Haven, CC0.
+- Rubik and Space Grotesk, SIL Open Font License 1.1.
+- Three.js and Amazon hand model, MIT. TensorFlow.js and YAMNet, Apache 2.0.
+- Embedded notices and license texts are retained in index.html.
