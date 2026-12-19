@@ -311,7 +311,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <div class=row><button id=listen>▷ השמעת דוגמה</button><span class=wide></span><small>הדהוד</small><input type=range min=0 max=.5 step=.025 value=.2 aria-label="הדהוד" id=room></div>
 <hr><h3>מה לשמוע?</h3><div class=choices><button data-track=0 class=active>שיר מלא</button><button data-track=1>סולו בלבד</button><button data-track=3>אקורדים בלבד</button><button data-track=2>סינון מהמקור</button></div>
 <small id=mixinfo></small>
-<details open id=filter><summary>הפחתת בס בסולו</summary><select id=bass><option value=1 selected>אוטומטית</option><option value=2>חזקה</option><option value=0>ללא הפחתה</option></select><small id=soundHint>הסינון משפיע על זיהוי התווים בלבד. כשהסולו נמוך, נסה להפחית פחות.</small></details></div>
+<details open id=filter><summary>הפחתת בס בסולו</summary><select id=bass><option value=1 selected>אוטומטית</option><option value=2>חזקה</option><option value=0>ללא הפחתה</option></select><small id=soundHint>מנעד הסולו מוגבל ל־18 חצאי טון בכל קטע. זליגות חדות לבס מסוננות אוטומטית. כשהסולו נמוך, נסה להפחית פחות.</small></details></div>
 <div class=otherOnly><h3 id=partName></h3><p id=instrumentExplanation></p><div class=choices><button id=partListen>הכלי בלבד</button><button id=orig onclick="monitor(0)">שיר מלא</button></div></div>
 </aside></div>
 <p id=status role=status></p>
@@ -1284,19 +1284,68 @@ function detect(pred,ns,length){
 function candidates(){
  $('parts').replaceChildren(new Option('כל השיר · מקור','-1'),...parts.map((p,i)=>new Option((p.manual?'סימון ידני':p.demo?'סולו לדוגמה':'סולו משוער '+(i+1))+' · '+fmt(p.t)+' – '+fmt(p.end),i)))
 }
+// Solo-only register selection: choose one evidence-weighted 18-semitone band
+// for each detected or manually marked solo. Never invent replacement pitches.
+const SOLO_MAX_SPAN=18;
+function constrainSoloRegister(input){
+ const ns=input.filter(n=>Number.isFinite(n.m)&&n.m>=40&&n.m<=88&&n.end>n.t).sort((a,b)=>a.t-b.t);
+ if(!ns.length)return {notes:[],low:null,high:null,rejected:0};
+ const weights=ns.map(n=>Math.min(.48,n.end-n.t)+.085).map((w,i)=>{
+  const n=ns[i],q=Number.isFinite(n.q)?Math.max(.35,Math.min(1.2,n.q)): .8;
+  return w*(.55+.45*q)*(n.m<49?.58:n.m<55?.78:1);
+ });
+ let best=-Infinity,low=40;
+ for(let floor=40;floor<=88-SOLO_MAX_SPAN;floor++){
+  let score=0;
+  for(let i=0;i<ns.length;i++){
+   const n=ns[i],inside=n.m>=floor&&n.m<=floor+SOLO_MAX_SPAN;
+   if(!inside)continue;
+   score+=weights[i]*(1+.004*(n.m-64));
+   const p=ns[i-1];
+   if(p&&p.m>=floor&&p.m<=floor+SOLO_MAX_SPAN&&n.t-p.end<=.42&&Math.abs(n.m-p.m)<=9)
+    score+=.34*Math.min(weights[i],weights[i-1]);
+  }
+  // In ties, prefer the window centered on the observed notes.
+  if(score>best+1e-9){best=score;low=floor;}
+ }
+ const high=low+SOLO_MAX_SPAN;
+ const kept=ns.filter(n=>n.m>=low&&n.m<=high);
+ // Reject short low detours even within the selected window, when the
+ // surrounding notes continue the same higher melodic phrase.
+ const clean=kept.filter((n,i)=>{
+  const p=kept[i-1],a=kept[i+1];
+  if(!p||!a||n.end-n.t>.60)return true;
+  const adjacent=n.t-p.end<=.30&&a.t-n.end<=.30;
+  const lowDip=p.m-n.m>=9&&a.m-n.m>=9&&Math.abs(p.m-a.m)<=5;
+  return !(adjacent&&lowDip);
+ });
+ return {notes:clean,low,high,rejected:ns.length-clean.length};
+}
 function restrict(){
  notes=[]
  let masked=new Float32Array(rawMask.length)
  for(let p of parts){
- let segment=allNotes.filter(n=>n.t>=p.t&&n.t<p.end).map(n=>({...n,end:Math.min(n.end,p.end)}))
+ let raw=allNotes.filter(n=>n.t>=p.t&&n.t<p.end).map(n=>({...n,end:Math.min(n.end,p.end)}))
+ let {notes:segment,low,high,rejected}=constrainSoloRegister(raw)
+ p.register=low===null?null:[low,high];p.rejected=rejected
+ // Apply the same register filter to the isolated source audio, not just tabs.
+ // Keep natural bend/slide frames near accepted notes, with short edge fades.
+ for(let n of segment){
+  let a=Math.max(0,Math.floor(n.t*8192)),b=Math.min(masked.length,Math.ceil(n.end*8192));
+  let fade=Math.min(96,Math.max(1,(b-a)/3));
+  for(let j=a;j<b;j++){
+   let f=pitchCurve[Math.floor(j/256)],pitch=f?.[0];
+   if(Number.isFinite(pitch)&&(pitch<low-.8||pitch>high+.8||Math.abs(pitch-n.m)>2.5))continue;
+   masked[j]=rawMask[j]*Math.min(1,(j-a)/fade,(b-j)/fade);
+  }
+ }
  finger(segment);articulate(segment);notes.push(...segment)
- let a=Math.floor(p.t*8192),b=Math.min(masked.length,Math.ceil(p.end*8192))
- for(let j=a;j<b;j++)masked[j]=rawMask[j]*Math.min(1,(j-a)/150,(b-j)/150)}
+ }
  notes.sort((a,b)=>a.t-b.t);notes=notes.filter((n,i)=>!i||n.t!==notes[i-1].t)
  if(tracks[1])URL.revokeObjectURL(tracks[1]);if(tracks[2])URL.revokeObjectURL(tracks[2])
  tracks[1]=null;tracks[2]=wav(masked,8192)
  candidates();sectionUI();trackUI()
- $('soloInfo').textContent=parts.length?'קטעי סולו · '+parts.length+'   |   '+parts.map(p=>fmt(p.t)+'–'+fmt(p.end)).join('  •  '):allPred===null?'ניתוח הקול נכשל. אפשר לסמן קטע ידנית.':'לא זוהה סולו ברור. אפשר לסמן קטע ידנית.'
+ $('soloInfo').textContent=parts.length?'קטעי סולו · '+parts.length+'   |   '+parts.map(p=>fmt(p.t)+'–'+fmt(p.end)).join('  •  ')+'  |  '+parts.reduce((sum,p)=>sum+(p.rejected||0),0)+' תווים סוננו · עד 18 חצאי טון לקטע':allPred===null?'ניתוח הקול נכשל. אפשר לסמן קטע ידנית.':'לא זוהה סולו ברור. אפשר לסמן קטע ידנית.'
 }
 $('manualSolo').onclick=()=>{
  if(!rawMask||B-A<.35||!allNotes.some(n=>n.t>=A&&n.t<B)){$('status').textContent='בחר קטע עם תווים בעזרת A ו־B.';return}
@@ -1748,7 +1797,7 @@ function paint(){
  let t=song.currentTime;$('time').textContent=fmt(t)+' / '+fmt(dur)
  markBeat(t)
  let n=line().find(n=>n.end>t+.0001)||line().at(-1)
- let resting=!chording&&!parts.some(p=>t>=p.t&&t<p.end)
+ let inSolo=parts.some(p=>t>=p.t&&t<p.end),resting=!chording&&(!inSolo||!n||t<n.t-.045||t>=n.end+.045)
  $('stats').textContent=n?nameOf(n.m)+'  ·  מיתר '+(6-n.s)+'  ·  '+(n.f?'סריג '+n.f+'  ·  אצבע '+n.i:'פתוח'):'—'
  let c=chords.find(c=>c.end>t+.0001)||chords.at(-1),ci=chords.indexOf(c)
  $('changes').textContent=c&&c.key!=='—'?c.key+'  →  '+(chords[ci+1]?.key||'—'):''
@@ -1762,7 +1811,7 @@ function paint(){
  let strip=$('sequence'),b=strip.children[ci];if(b&&!b.classList.contains('active')){strip.querySelector('.active')?.classList.remove('active');b.classList.add('active');strip.scrollLeft=b.offsetLeft-strip.offsetLeft-40}
  }else {$('stats').dir='rtl';updateChordCard(null)}
  if(!chording&&n?.tech)$('stats').textContent+=' · '+({bend:'בנד',slide:'סלייד',hammer:'האמר־און'})[n.tech]
- if(resting)$('stats').textContent='מחוץ לסולו';render(n||chords[0],resting)
+ if(resting)$('stats').textContent=inSolo?'—':'מחוץ לסולו';render(n||chords[0],resting)
  for(let key of ['wave','tab']){
  let c=$(key),w=c.clientWidth,h=c.clientHeight;c.width=w*2;c.height=h*2;let d=c.getContext('2d');d.scale(2,2)
  function rect(x,y,l,b,color){d.fillStyle=color;d.fillRect(x,y,l,b)}
