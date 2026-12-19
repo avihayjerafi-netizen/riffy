@@ -292,7 +292,7 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
---><header dir=ltr><strong><svg width="35" height="29" viewBox="0 0 36 30" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M3 17L6 10M8 23L15 5M15 25L22 7M23 22L29 7M30 19L33 12"/></svg>Riff<span>Vision</span></strong><nav id=nav dir=rtl><button class=active>גיטרה</button><button>תופים</button><button>כינור</button><button>צ׳לו</button><button>בס</button><button>פסנתר</button></nav><button class=primary onclick="$('importer').showModal()">＋ הוספת שיר</button></header>
+--><style>#chordCard{position:absolute;right:3%;top:5%;z-index:4;background:#171513df;border:1px solid #675747;border-radius:8px;padding:6px;pointer-events:none}#chordCard[hidden]{display:none}#strumControl{display:flex;align-items:center;gap:8px}body.other #strumControl{display:none}#languageSelect{max-width:125px}</style><header dir=ltr><strong><svg width="35" height="29" viewBox="0 0 36 30" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M3 17L6 10M8 23L15 5M15 25L22 7M23 22L29 7M30 19L33 12"/></svg>Riff<span>Vision</span></strong><nav id=nav dir=rtl><button class=active>גיטרה</button><button>תופים</button><button>כינור</button><button>צ׳לו</button><button>בס</button><button>פסנתר</button></nav><button class=primary onclick="$('importer').showModal()">＋ הוספת שיר</button></header>
 <dialog id=importer><form method=dialog><button style="float:left" aria-label="סגירה">✕</button></form><h2>בחירת שיר</h2><label class=primary>בחירת שיר מקבצים<input hidden type=file id=file></label> <label class=movie>סרטון מהגלריה<input hidden type=file id=movie accept="video/*"></label>
 <p>לשיר באייפון בחר ״בחירת שיר מקבצים״ ואז ״בחר קובץ״ או ״עיון״. חפש בהורדות, ב־iCloud Drive או ב״ב־iPhone שלי״. אפשר לבחור למשל MP3, WAV או M4A שהדפדפן מסוגל לנגן.</p><div class=row><input id=link type=url placeholder="קישור ל־YouTube או לקובץ שמע"><button id=load>ניתוח</button></div><p>קבצים מהמכשיר מעובדים בדפדפן. קישור ישיר לשמע דורש אישור מהאתר המארח. ייבוא מ־YouTube דורש שרת שבו האפשרות מופעלת.</p><button id=demo>דוגמת סולו</button><button id=demoH>דוגמת אקורדים</button></dialog>
 <div id=summary class=row><h2 id=title dir=auto class=wide>RiffVision</h2><span dir=ltr id=tempoInfo></span><div class="row" id=modes><button id=mel class=active>סולו</button><button id=harm>אקורדים</button><select class=guitarOnly id=capo aria-label="קאפו לאקורדים"><option value="0">ללא קאפו</option><option value="1">קאפו 1</option><option value="2">קאפו 2</option><option value="3">קאפו 3</option><option value="4">קאפו 4</option><option value="5">קאפו 5</option><option value="6">קאפו 6</option><option value="7">קאפו 7</option><option value="8">קאפו 8</option><option value="9">קאפו 9</option><option value="10">קאפו 10</option><option value="11">קאפו 11</option><option value="12">קאפו 12</option></select><span id=changes dir=ltr></span></div></div>
@@ -1469,16 +1469,15 @@ function chordStrikeTimes(c){
  for(let k=Math.floor((c.strike-barStart)/span)+1,t=barStart+k*span;t<c.end-.001;t+=span)if(t>c.strike+.001)times.push(t);
  return times;
 }
-function chordAudio(){
- let events=[]
- for(let c of chords)for(let t of chordStrikeTimes(c)){if(c.q===24)continue;
- let b=Math.round((t-barStart)/beat),hit=(b%meter===0?1:.78),spread=Math.min(.015,beat*.025)
- c.fs.forEach((f,j)=>{if(f<0)return
- let at=t+j*spread,end=Math.min(dur,c.end+.049,(chordStrikeTimes(c).find(x=>x>t)??c.end)+.03)
- if(at<end)events.push({m:tune[j]+f+capo,t:at,end,level:hit*(.55+j*.026),release:.115})
- })}
- return record(events,dur,guitar,+$('room').value)
+function strumHits(c){
+ const style=$('strumStyle')?.value||'original';
+ if(style==='original')return chordStrikeTimes(c).map(t=>({t,up:false,level:1}));
+ const patterns={down:[[0,0,1],[1,0,.78],[2,0,.9],[3,0,.78]],alternate:[[0,0,1],[.5,1,.65],[1,0,.8],[1.5,1,.65],[2,0,.95],[2.5,1,.65],[3,0,.8],[3.5,1,.65]],pop:[[0,0,1],[1,0,.8],[1.5,1,.7],[2.5,1,.75],[3,0,.9],[3.5,1,.7]],rock:[[0,0,1],[.5,0,.65],[1,0,.9],[2,0,1],[2.5,0,.65],[3,0,.9]],reggae:[[.5,1,.9],[1.5,1,.9],[2.5,1,.9],[3.5,1,.9]],arp:[[0,0,1],[1,0,.8],[2,0,.9],[3,0,.8]],waltz:[[0,0,1],[1,0,.65],[2,1,.65]]};
+ const count=style==='waltz'?3:meter,span=beat*count,out=[];
+ for(let base=barStart+Math.floor((c.strike-barStart)/span)*span;base<c.end;base+=span)for(const [offset,up,level] of patterns[style]){let t=base+offset*beat;if(offset<count&&t>=Math.max(0,c.strike)-.001&&t<c.end-.001)out.push({t,up:!!up,level});}
+ return out;
 }
+function chordAudio(){let events=[];for(let c of chords){if(c.q===24)continue;let hits=strumHits(c),style=$('strumStyle')?.value;for(let i=0;i<hits.length;i++){let {t,up,level}=hits[i],spread=style==='arp'?beat*.13:Math.min(.015,beat*.025),stop=Math.min(dur,c.end+.049,(hits[i+1]?.t??c.end)+.03);if(style==='reggae')stop=Math.min(stop,t+beat*.23);c.fs.forEach((f,j)=>{if(f<0)return;let at=t+(up?5-j:j)*spread;if(at<stop)events.push({m:tune[j]+f+capo,t:at,end:stop,level:level*(.55+j*.026),release:style==='reggae'?.035:.115})})}}return record(events,dur,guitar,+$('room').value)}
 function melodyAudio(){
  let events=[]
  for(let i=0;i<notes.length;i++){
@@ -1756,11 +1755,12 @@ function paint(){
  $('capo').classList.toggle('on',!!capo&&chording)
  $('capo').value=chording?capo:0
  if(chording&&n){
+ updateChordCard(n);
  $('stats').textContent=(capo&&n.q!==24?'\u2067צורה '+n.key+'\u2069  ·  \u2067צליל '+n.concert+'\u2069':n.key)+'  ·  '+n.fs.map(f=>f<0?'×':f).join('  ');$('stats').dir='ltr'
  if($('positions').dataset.key!==n.key){
  $('positions').dataset.key=n.key;$('positions').replaceChildren(...n.fs.map((f,i)=>{let box=document.createElement('div');box.style='flex:1;text-align:center;background:#232326;padding:6px;border-radius:7px';box.innerHTML='<small>'+['E','A','D','G','B','e'][i]+'</small>　<b>'+(f<0?'×':f)+'</b>';return box}))}
  let strip=$('sequence'),b=strip.children[ci];if(b&&!b.classList.contains('active')){strip.querySelector('.active')?.classList.remove('active');b.classList.add('active');strip.scrollLeft=b.offsetLeft-strip.offsetLeft-40}
- }else $('stats').dir='rtl'
+ }else {$('stats').dir='rtl';updateChordCard(null)}
  if(!chording&&n?.tech)$('stats').textContent+=' · '+({bend:'בנד',slide:'סלייד',hammer:'האמר־און'})[n.tech]
  if(resting)$('stats').textContent='מחוץ לסולו';render(n||chords[0],resting)
  for(let key of ['wave','tab']){
@@ -1952,7 +1952,7 @@ OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  base.multiplyScalar((1-crease)*.98).toArray(colors,i*3)
  uv[i*2]=p.x*.32+p.z*.15;uv[i*2+1]=p.y*.32+p.z*.07}
  geo.setAttribute('color',new T.BufferAttribute(colors,3));geo.setAttribute('uv',new T.BufferAttribute(uv,2))
- let skin=mat(0xffffff,.53,0,{vertexColors:true,bumpMap:pores,bumpScale:.00085,side:T.DoubleSide,envMapIntensity:.48})
+ let skin=mat(0xffffff,.59,0,{vertexColors:true,bumpMap:pores,bumpScale:.0032,side:T.DoubleSide,envMapIntensity:.48})
  let mesh=obj(geo,skin,0,0,0,1,1,1,hand);mesh.frustumCulled=false
  let matrices=J.map(()=>new T.Matrix4()),nails=[]
  let nailUV=new Float32Array(P.length)
@@ -2010,7 +2010,7 @@ OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  let sleeveL=new T.Group();hand.add(sleeveL)
  let fabric=mat(0x1a191d,.84,0,{bumpMap:pores,bumpScale:.004})
  obj(new T.CylinderGeometry(1.37,1.51,1.15,48),fabric,0,.025,0,1,1,.84,sleeveL)
- obj(new T.CylinderGeometry(1.59,2.08,11,48),fabric,0,-5.93,0,1,1,.85,sleeveL)
+ obj(new T.LatheGeometry([new T.Vector2(1.85,0),new T.Vector2(1.98,3),new T.Vector2(2.08,5.5),new T.Vector2(1.93,8),new T.Vector2(1.65,10),new T.Vector2(1.51,11)],64),fabric,0,-11.43,0,1,1,.85,sleeveL)
  for(let i=0;i<5;i++)obj(rod,mat(0x252328,.86),0,.55-i*.17,0,1.395+i*.022,.07,1.17+i*.018,sleeveL)
  function pose(n,next,k,bx){
  for(let i=0;i<6;i++){
@@ -2091,7 +2091,7 @@ OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  let y=sy(n.s)*(1-k)+sy(next.s)*k
  let travel=sign*.34*w*(1-k),point=y+travel
  if(!chording&&n.tech){travel=0;point=y+.25;w=1}
- if(chording&&n.fs){let u=Math.min(.75,Math.max(0,t-(chordStrikeTimes(n).filter(x=>x<=t).at(-1)??n.strike))*.75/beat);point=n.q===24?.4:u<.12?.85-u*18.88:-1.416+2.266*clamp((u-.13)/.62,0,1);w=n.q===24?2:u<.105?0:1.7}
+ if(chording&&n.fs){let u=Math.min(.75,Math.max(0,t-(strumHits(n).filter(x=>x.t<=t).at(-1)?.t??n.strike))*.75/beat);point=n.q===24?.4:u<.12?.85-u*18.88:-1.416+2.266*clamp((u-.13)/.62,0,1);w=n.q===24?2:u<.105?0:1.7}
  pluck.rotation.set(-.035*travel,.056+.022*travel,.035+.131*point)
  let offset=wr.clone().applyEuler(pluck.rotation)
  let drift=clamp((wr.x-offset.x)*.41,-.28,.28)
@@ -2567,7 +2567,7 @@ electric.push(...root.children.slice(knobStart));
  stageLighting(instrument);studioPhoto.classList.toggle('kitphoto',instrument===1);studioPhoto.classList.toggle('stringsphoto',instrument>=2);root.visible=!instrument;band.visible=!!instrument
  clampRig.visible=!!capo&&chording&&!instrument
  if(clampRig.visible)clampRig.position.x=fret(capo)-.31
- if(instrument){separate(song.currentTime);return}
+ if(instrument){updateChordCard(null);separate(song.currentTime);return}
  
  if(!n){n={s:2,f:5,pos:5,t:0,end:dur,i:1};resting=true}
  let t=song.currentTime,next=line()[line().indexOf(n)+1]||n,progress=clamp((t-next.t+Math.min(.155,(next.t-n.t)*.66))/Math.max(.001,Math.min(.155,(next.t-n.t)*.66)),0,1)
@@ -2723,6 +2723,38 @@ vu();let on=song.onplaying;song.onplaying=()=>{on();vu()}
 
 document.fonts.ready.then(()=>{if(ready)paint()});try{build()}catch(err){console.error(err);$('tip').classList.add('warn');$('tip').style.opacity=1;$('tip').textContent='נדרשת תמיכה ב־WebGL. נסה Chrome עם האצת חומרה.'}
 for(let el of ['demo','demoH','load'])$(el).addEventListener('click',()=>$('importer').close())
+
+
+function updateChordCard(c){let el=$('chordCard');if(!el)return;el.hidden=!c||c.q===24||!!instrument;if(el.hidden)return;let key=c.key+c.fs.join(',');if(el.dataset.key===key)return;el.dataset.key=key;let f=c.fs,positive=f.filter(x=>x>0),start=positive.length&&Math.max(...positive)>4?Math.min(...positive):1,rows=Math.max(4,...positive.map(x=>x-start+1));let svg=`<svg viewBox="0 0 150 ${48+rows*18}" width="130" aria-label="${c.key}"><text x="75" y="13" text-anchor="middle" fill="#ffdcac" font-size="12">${c.key}</text>`;for(let i=0;i<6;i++){let x=30+i*18;svg+=`<path d="M${x} 35v${rows*18}" stroke="#a99a89"/>`;if(f[i]<=0)svg+=`<text x="${x}" y="30" text-anchor="middle" fill="#eee" font-size="12">${f[i]<0?'×':'○'}</text>`;else svg+=`<circle cx="${x}" cy="${35+(f[i]-start+.5)*18}" r="6" fill="#ffbc73"/>`;}for(let i=0;i<=rows;i++)svg+=`<path d="M30 ${35+i*18}h90" stroke="#a99a89" stroke-width="${i===0&&start===1?3:1}"/>`;svg+=`<text x="5" y="47" fill="#eee" font-size="10">${start}fr</text></svg>`;el.innerHTML=svg;}
+$('stage').insertAdjacentHTML('beforeend','<div id="chordCard" hidden dir="ltr"></div>');
+$('bus').insertAdjacentHTML('beforeend','<label class="guitarOnly" id="strumControl">STRUM <select id="strumStyle"><option value="original">Original</option><option value="down">Downstrokes</option><option value="alternate">Down / Up</option><option value="pop">Pop</option><option value="rock">Rock</option><option value="reggae">Reggae</option><option value="arp">Arpeggio</option><option value="waltz">Waltz 3/4</option></select></label>');
+$('strumStyle').value=localStorage.getItem('rvStrum')||'original';$('strumStyle').onchange=()=>{localStorage.setItem('rvStrum',$('strumStyle').value);refreshTimbre();paint()};
+
+
+const rvLanguages=[['he','🇮🇱','עברית'],['en','🇬🇧','English'],['ru','🇷🇺','Русский'],['zh','🇨🇳','中文'],['de','🇩🇪','Deutsch'],['it','🇮🇹','Italiano'],['ar','🇸🇦','العربية'],['nl','🇳🇱','Nederlands'],['es','🇪🇸','Español'],['fr','🇫🇷','Français'],['pt','🇵🇹','Português']];
+const rvWords=[
+['גיטרה','Guitar','Гитара','吉他','Gitarre','Chitarra','غيتار','Gitaar','Guitarra','Guitare','Guitarra'],
+['תופים','Drums','Барабаны','鼓','Schlagzeug','Batteria','طبول','Drums','Batería','Batterie','Bateria'],
+['כינור','Violin','Скрипка','小提琴','Violine','Violino','كمان','Viool','Violín','Violon','Violino'],
+['צ׳לו','Cello','Виолончель','大提琴','Cello','Violoncello','تشيلو','Cello','Violonchelo','Violoncelle','Violoncelo'],
+['בס','Bass','Бас','贝斯','Bass','Basso','باس','Bas','Bajo','Basse','Baixo'],
+['פסנתר','Piano','Пианино','钢琴','Klavier','Pianoforte','بيانو','Piano','Piano','Piano','Piano'],
+['אקורדים בלבד','Chords only','Только аккорды','仅和弦','Nur Akkorde','Solo accordi','الأوتار فقط','Alleen akkoorden','Solo acordes','Accords seuls','Só acordes'],
+['סולו בלבד','Solo only','Только соло','仅独奏','Nur Solo','Solo','صولو فقط','Alleen solo','Solo','Solo','Só solo'],
+['שיר מלא','Full song','Вся песня','完整歌曲','Ganzes Lied','Brano completo','الأغنية كاملة','Volledig lied','Canción completa','Chanson entière','Música completa'],
+['אקורדים','Chords','Аккорды','和弦','Akkorde','Accordi','أوتار','Akkoorden','Acordes','Accords','Acordes'],
+['מלודיה בלבד','Melody only','Только мелодия','仅旋律','Nur Melodie','Solo melodia','اللحن فقط','Alleen melodie','Solo melodía','Mélodie seule','Só melodia'],
+['＋ הוספת שיר','＋ Add song','＋ Добавить песню','＋ 添加歌曲','＋ Lied hinzufügen','＋ Aggiungi brano','＋ إضافة أغنية','＋ Nummer toevoegen','＋ Añadir canción','＋ Ajouter un titre','＋ Adicionar música'],
+['▶ נגן','▶ Play','▶ Играть','▶ 播放','▶ Spielen','▶ Riproduci','▶ تشغيل','▶ Afspelen','▶ Reproducir','▶ Lire','▶ Reproduzir'],
+['שיר','Song','Песня','歌曲','Lied','Brano','أغنية','Lied','Canción','Chanson','Música'],
+['תופים בלבד','Drums only','Только барабаны','仅鼓','Nur Schlagzeug','Solo batteria','الطبول فقط','Alleen drums','Solo batería','Batterie seule','Só bateria'],
+['בס בלבד','Bass only','Только бас','仅贝斯','Nur Bass','Solo basso','الباس فقط','Alleen bas','Solo bajo','Basse seule','Só baixo'],
+['סולו','Solo','Соло','独奏','Solo','Solo','صولو','Solo','Solo','Solo','Solo']];
+let rvLang=localStorage.getItem('rvLang')||'he';
+const rvDict=new Map();for(const row of rvWords)for(const word of row)if(!rvDict.has(word))rvDict.set(word,row);
+function rvTranslate(){let i=Math.max(0,rvLanguages.findIndex(x=>x[0]===rvLang));document.documentElement.lang=rvLang;let walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=walker.nextNode()){if(n.parentElement.closest('script,style,#languageSelect'))continue;let raw=n.nodeValue.trim(),row=rvDict.get(raw);if(row&&raw!==row[i])n.nodeValue=n.nodeValue.replace(raw,row[i]);}}
+document.querySelector('header').insertAdjacentHTML('beforeend','<select id="languageSelect" aria-label="Language">'+rvLanguages.map(([v,f,n])=>`<option value="${v}">${f} ${n}</option>`).join('')+'</select>');$('languageSelect').value=rvLang;$('languageSelect').onchange=()=>{rvLang=$('languageSelect').value;localStorage.setItem('rvLang',rvLang);rvTranslate()};
+let rvPending=false;new MutationObserver(()=>{if(!rvPending){rvPending=true;requestAnimationFrame(()=>{rvPending=false;rvTranslate()})}}).observe(document.body,{subtree:true,childList:true,characterData:true});rvTranslate();
 
  $('demo').click()
 </script></html>
