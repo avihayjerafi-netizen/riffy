@@ -1,8 +1,15 @@
-# Riff Vision Session · Railway
+# Riff Vision Studio 1.8
 
-להתקנה בפרויקט קיים עם אותו שרת אפשר להחליף רק את public/index.html. לפריסה מלאה יש להעלות את תוכן הארכיון לשורש המאגר, כולל תיקיית public. שמרו על הגדרות הסביבה הקיימות. בדיקת תקינות זמינה בנתיב /health. לניתוח בדפדפן בחרו קובץ שמע באורך עד 12 דקות.
+## התקנה ב־Railway
 
-# Riff Vision – experimental authorized YouTube import
-Deploy repository root using Railway Dockerfile. Set PORT=3000 and target port 3000. Set ENABLE_YOUTUBE_IMPORT=1 only for authorized testing consistent with YouTube terms. No API key. One import at a time; 12 minute player limit; temporary audio deleted after processing. Do not enable publicly without authentication, rate limits and appropriate permissions. YouTube may block cloud IPs. Browser analysis remains unchanged. /health returns OK. HTML revalidates cache.
+יש לחלץ את הארכיון ולהעלות את תוכנו לשורש המאגר, כולל public/index.html, הקובץ server.js וה־Dockerfile. שינויים בייבוא דורשים פריסה מחדש של השרת. אין צורך להחליף משתני סביבה שכבר הוגדרו.
+האפשרות לייבוא מורשה מיוטיוב זמינה כאשר ENABLE_YOUTUBE_IMPORT=1. ברירת המחדל כבויה. לפני פתיחה לציבור יש להגדיר בקרת גישה והגבלת קצב. השתמשו רק בתוכן המותר לייבוא לפי תנאי השירות והזכויות בתוכן.
+הגרסה מיועדת למופע שרת יחיד. התור והמטמון זמניים בזיכרון המופע. /health מחזיר OK. מגבלת הנגן היא 12 דקות, ללא שידורים חיים. קוד 429 משהה בקשות חדשות לשתי דקות. השרת שומר תוצאת שמע עד כארבע דקות. הלשונית שומרת את שלושת הייבואים המוצלחים האחרונים בזיכרון עד לרענון או לסגירה. קובץ מקומי מנותח בדפדפן. YouTube עשוי להגביל שרתי ענן גם כשההגדרות תקינות.
 
-Node runtime explicitly enabled. HTTP 429 triggers a five-minute server cooldown; no automatic retries. Rebuild Docker image without cache to refresh yt-dlp if needed.
+## שימוש
+
+מודולציה נמדדת בחצאי טון. בחר ערך בין ‎−12 ל־‎+12, בחר כל השיר או מהתיבה הזו ולחץ עדכן. תחילת התיבה נקבעת לפי הטמפו והמשקל שנותחו. הערך 0 מחזיר למקור. כל שינוי מחליף את הקודם ומחושב מחדש מההקלטה המקורית. בזמן עיבוד ארוך ייתכן צורך בזיכרון נוסף. בשינוי קיצוני ייתכנו שינויי גוון או ארטיפקטים.
+בגיטרה חשמלית מוצג GAIN בין 0 ל־24 דציבל. הוא משפיע על צליל הגיטרה המשוחזר במיקס. להזנת אות נקי השאר על 0. כדי לשמוע את הגיטרה הזז את פס האיזון לכיוון הכלי.
+התרשימים והטאבים יחסיים לקאפו, שהתפקיד שלו שונה משינוי הסולם. פריטת Ones מדגישה את תחילת התיבה והחלפות האקורד. Soft Up / Down מוסיפה שני זוגות פריטות רכות.
+
+Signalsmith Stretch 1.3.2 (MIT) and flag-icons notices are embedded in public/index.html.
