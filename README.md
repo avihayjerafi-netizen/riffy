@@ -1,4 +1,4 @@
-# Riff Vision Studio 1.8
+# Riff Vision Studio 2.0
 
 ## התקנה ב־Railway
 
@@ -13,3 +13,12 @@
 התרשימים והטאבים יחסיים לקאפו, שהתפקיד שלו שונה משינוי הסולם. פריטת Ones מדגישה את תחילת התיבה והחלפות האקורד. Soft Up / Down מוסיפה שני זוגות פריטות רכות.
 
 Signalsmith Stretch 1.3.2 (MIT) and flag-icons notices are embedded in public/index.html.
+
+## Studio 1.9
+רטט המיתרים מחושב לפי זמן ההשמעה, סדר ועוצמת הפריטות, המיתר הפעיל בסולו ונקודת הלחיצה. קצב התנודה הואט לצורכי תצוגה. הרטט אינו משנה את השמע. תרשים האקורד והשליטה במיקס נשארו בחלק העליון.
+במקרה של חסימת ייבוא, השרת מסווג את השגיאה ומוצגות אפשרויות בחירת קובץ מקומי. אין אפשרות להבטיח גישה לכל סרטון.
+
+## Studio 2.0
+Hand Scan Sample by Digital Reality Lab — https://www.digitalrealitylab.com/sample-model/#package1036
+Keep the credit to Digital Reality Lab visible in the application and in derived projects.
+Both guitar hands use the scanned skin and forearm, reduced geometry, mirrored handedness, custom skin weights, and an articulated finger and wrist rig. The texture and mesh are embedded in public/index.html. No extra asset host or Blender installation is required.

@@ -1,1 +1,1 @@
-{"name":"riff-vision","version":"1.8.0","private":true,"scripts":{"start":"node server.js"},"engines":{"node":">=22"}}
+{"name":"riff-vision","version":"2.0.0","private":true,"scripts":{"start":"node server.js"},"engines":{"node":">=22"}}

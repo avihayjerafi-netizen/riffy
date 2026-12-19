@@ -50,7 +50,13 @@ async function download(j){
  let msg=String(e.stderr||e.message)
  console.error('Import',j.id,attempt+1,msg.replace(/https?:\/\/\S+/g,'[url]').slice(-500))
  if(/429|too many requests/i.test(msg)){cooldown=Date.now()+120000;throw fail(429,'YouTube הגביל בקשות זמנית. נסה שוב בעוד שתי דקות.')}
- if(/sign in|confirm you.re not a bot|403|private video|members.only|unavailable|blocked|age.restricted|not available in your country/i.test(msg))throw fail(403,'YouTube לא מאפשר לשרת לגשת לסרטון הזה. אפשר לטעון קובץ שמע מקומי.')
+ const detail=msg.split(/\r?\n/).filter(s=>/ERROR:/i.test(s)).pop()||msg
+ if(/private video|members.only|age.restricted|confirm your age/i.test(detail))throw fail(403,'לסרטון יש מגבלת צפייה. בחר סרטון ציבורי אחר או קובץ שיש לך הרשאה להשתמש בו.')
+ if(/not available in your country|blocked in your country|geo.restricted/i.test(detail))throw fail(403,'הסרטון אינו זמין באזור של שרת הייבוא.')
+ if(/confirm you.re not a bot|sign in|login required/i.test(detail))throw fail(403,'YouTube דורש אימות מהשרת. כרגע אין אפשרות לייבא את הקישור הזה.')
+ if(/HTTP Error 503|service unavailable/i.test(detail)&&!attempt){j.state='retry';await new Promise(r=>setTimeout(r,1400));continue}
+ if(/403|forbidden|blocked/i.test(detail))throw fail(403,'YouTube דחה את בקשת השמע של השרת (403).')
+ if(/unavailable|removed|not available/i.test(detail)&&!/503|service unavailable/i.test(detail))throw fail(403,'הסרטון או ערוץ השמע שלו אינם זמינים לייבוא.')
  if(/timed? ?out|connection reset|network is unreachable|temporary failure|HTTP Error 50[0234]|ECONNRESET|incomplete read/i.test(msg)&&!attempt){j.state='retry';await new Promise(r=>setTimeout(r,1400));continue}
  if(e.killed)throw fail(504,'הייבוא ארך זמן רב מדי. נסה קובץ מקומי.')
  if(e.code==='ENOENT')throw fail(503,'חסרה תוכנת ייבוא בשרת. יש לפרוס את חבילת השרת המלאה.')
